@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BudgetMakan — Cari Menu Hemat, Atur Anggaran & Pantau Stok Kost</title>
+  <meta
+    name="description"
+    content="Platform kuliner hemat modern untuk mencari menu murah terdekat, menyusun rencana anggaran makan dinamis, dan memantau stok sebelum kedaluwarsa."
+  />
+
+  <!-- Tipografi Modern: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet CSS untuk Peta Interaktif -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= HEADER / NAVBAR ================= -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="navbar-left">
+        <a href="#" id="logoHomeLink" class="brand" aria-label="Beranda BudgetMakan">
+          <span class="brand-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+            </svg>
+          </span>
+          <span class="brand-name">Budget<span class="brand-orange">Makan</span></span>
+        </a>
+
+        <button type="button" id="openLocationBtn" class="loc-pill" title="Ubah lokasi pencarian">
+          <svg class="loc-pin-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span id="currentLocationLabel" class="loc-text">Sekitar Cilacap</span>
+          <span class="loc-edit">Ubah</span>
+        </button>
+      </div>
+
+      <nav class="navbar-nav" aria-label="Navigasi cepat">
+        <button type="button" class="nav-link active" data-nav-tab="search">
+          Cari Menu
+        </button>
+        <button type="button" class="nav-link" data-nav-tab="budget">
+          Atur Anggaran
+        </button>
+        <button type="button" class="nav-link nav-link-pantry" data-nav-tab="pantry">
+          <span>Stok &amp; Kedaluwarsa</span>
+          <span id="navExpiringBadge" class="nav-badge-red hidden">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= HERO & FLOATING SEARCH/ACTION WIDGET ================= -->
+  <section class="hero-band">
+    <div class="hero-bg-strip">
+      <div class="hero-decor-blob hero-decor-blob-1" aria-hidden="true"></div>
+      <div class="hero-decor-blob hero-decor-blob-2" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-headline-wrap">
+          <div class="hero-kicker">
+            <span class="hero-kicker-dot" aria-hidden="true"></span>
+            <span>Kuliner Hemat Lokal &amp; Manajemen Stok</span>
+          </div>
+          <h1 class="hero-title">Makan Hemat Terdekat &amp; Terencana Setiap Hari</h1>
+          <p class="hero-subtitle">
+            Bandingkan harga menu warung lokal, susun jadwal sesuai dompet, dan habiskan stok kulkas sebelum kedaluwarsa.
+          </p>
+          <div class="hero-highlights" aria-label="Keunggulan BudgetMakan">
+            <span class="hero-highlight-chip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              Menu Warung Terdekat
+            </span>
+            <span class="hero-highlight-chip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+              Rencana Sesuai Anggaran
+            </span>
+            <span class="hero-highlight-chip">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+              Pantau Kedaluwarsa
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-culinary-showcase" aria-hidden="true">
+          <div class="hero-dish-card hero-dish-main">
+            <img src="assets/images/geprek.jpg" alt="" />
+            <span class="hero-dish-label">Ayam Geprek</span>
+          </div>
+          <div class="hero-dish-stack">
+            <div class="hero-dish-card hero-dish-sub">
+              <img src="assets/images/soto.jpg" alt="" />
+              <span class="hero-dish-label">Soto Ayam</span>
+            </div>
+            <div class="hero-dish-card hero-dish-sub">
+              <img src="assets/images/nasgor.jpg" alt="" />
+              <span class="hero-dish-label">Nasi Goreng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container floating-widget-wrap">
+      <div class="floating-widget">
+        <!-- Kotak Tab ala Agoda -->
+        <div class="widget-tabs" role="tablist" aria-label="Mode BudgetMakan">
+          <button type="button" class="widget-tab active" data-widget-tab="search" role="tab" aria-selected="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span>Cari Menu Termurah</span>
+          </button>
+
+          <button type="button" class="widget-tab" data-widget-tab="budget" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+            <span>Atur Anggaran Makan</span>
+          </button>
+
+          <button type="button" class="widget-tab" data-widget-tab="pantry" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+            <span>Catat Stok &amp; Kedaluwarsa</span>
+            <span id="tabExpiringBadge" class="tab-badge-red hidden">0</span>
+          </button>
+        </div>
+
+        <!-- PANEL TAB 1: CARI MENU TERMURAH -->
+        <div id="panelSearch" class="widget-panel">
+          <form id="searchMenuForm" class="agoda-form-row">
+            <div class="field-box field-grow">
+              <label for="searchMenuInput">Nama Menu atau Restoran</label>
+              <div class="input-with-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  id="searchMenuInput"
+                  placeholder="Cari soto ayam, geprek, nasi goreng, atau warteg..."
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="field-box field-loc">
+              <label>Lokasi Pencarian</label>
+              <button type="button" id="detectGpsBtn" class="btn-gps-inline">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  <circle cx="12" cy="12" r="7" />
+                </svg>
+                <span id="gpsBtnLabel">Di Sekitar Saya</span>
+              </button>
+            </div>
+
+            <button type="submit" class="btn-primary-orange btn-widget-submit">
+              Cari Menu
+            </button>
+          </form>
+        </div>
+
+        <!-- PANEL TAB 2: ATUR ANGGARAN MAKAN -->
+        <div id="panelBudget" class="widget-panel hidden">
+          <form id="budgetPlanForm" class="agoda-form-row">
+            <div class="field-box">
+              <label for="budgetTotalInput">Total Anggaran (Rp)</label>
+              <div class="input-with-icon">
+                <span class="prefix-rp">Rp</span>
+                <input
+                  type="number"
+                  id="budgetTotalInput"
+                  min="15000"
+                  step="5000"
+                  value="150000"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="budgetDaysInput">Durasi (Hari)</label>
+              <div class="duration-input-group">
+                <input
+                  type="number"
+                  id="budgetDaysInput"
+                  min="1"
+                  max="30"
+                  value="3"
+                  required
+                />
+                <span class="unit-suffix">Hari</span>
+              </div>
+            </div>
+
+            <div class="field-box">
+              <label for="budgetFreqSelect">Frekuensi Makan</label>
+              <select id="budgetFreqSelect">
+                <option value="3" selected>3x sehari (Pagi, Siang, Malam)</option>
+                <option value="2">2x sehari (Siang, Malam)</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn-primary-orange btn-widget-submit">
+              Susun Rekomendasi Menu
+            </button>
+          </form>
+
+          <div class="budget-presets-row">
+            <span class="preset-label">Durasi cepat:</span>
+            <button type="button" class="mini-chip" data-preset-days="3">3 Hari</button>
+            <button type="button" class="mini-chip" data-preset-days="5">5 Hari</button>
+            <button type="button" class="mini-chip" data-preset-days="7">7 Hari</button>
+            <button type="button" class="mini-chip" data-preset-days="14">14 Hari</button>
+            <span class="live-calc-inline" id="liveBudgetHint">
+              Estimasi: Rp50.000/hari • Rp16.667/makan
+            </span>
+          </div>
+        </div>
+
+        <!-- PANEL TAB 3: CATAT STOK & KEDALUWARSA -->
+        <div id="panelPantry" class="widget-panel hidden">
+          <form id="pantryForm" class="agoda-form-row pantry-form-row">
+            <div class="field-box field-grow">
+              <label for="pantryNameInput">Nama Barang / Makanan</label>
+              <input
+                type="text"
+                id="pantryNameInput"
+                placeholder="Contoh: Susu UHT, Roti Tawar, Telur"
+                required
+              />
+            </div>
+
+            <div class="field-box field-qty">
+              <label for="pantryQtyInput">Jumlah / Satuan</label>
+              <input
+                type="text"
+                id="pantryQtyInput"
+                placeholder="1 liter / 4 butir"
+                value="1 pak"
+                required
+              />
+            </div>
+
+            <div class="field-box field-cat">
+              <label for="pantryCatSelect">Kategori</label>
+              <select id="pantryCatSelect">
+                <option value="Kulkas">Kulkas</option>
+                <option value="Dapur">Dapur</option>
+                <option value="Kering">Kering</option>
+              </select>
+            </div>
+
+            <div class="field-box field-date">
+              <label for="pantryExpiryInput">Tanggal Kedaluwarsa</label>
+              <input type="date" id="pantryExpiryInput" required />
+            </div>
+
+            <button type="submit" class="btn-primary-orange btn-widget-submit">
+              + Simpan Stok
+            </button>
+          </form>
+
+          <div class="budget-presets-row">
+            <span class="preset-label">Isi cepat:</span>
+            <button type="button" class="mini-chip" data-quick-pantry="Susu UHT|1 liter|Kulkas|2">🥛 Susu UHT</button>
+            <button type="button" class="mini-chip" data-quick-pantry="Roti Tawar|1 pak|Dapur|4">🍞 Roti Tawar</button>
+            <button type="button" class="mini-chip" data-quick-pantry="Telur Ayam|6 butir|Kulkas|6">🥚 Telur</button>
+            <button type="button" class="mini-chip" data-quick-pantry="Mie Instan|4 bungkus|Kering|45">🍜 Mie Instan</button>
+            <button type="button" class="mini-chip" data-quick-pantry="Beras|2 kg|Kering|60">🍚 Beras</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= KONTEN UTAMA ================= -->
+  <main class="main-wrap">
+    <div class="container">
+
+      <!-- MODE A: PENCARIAN MENU & ANGGARAN (TATA LETAK 3 KOLOM ALA AGODA) -->
+      <section id="modeAContainer" class="mode-a-grid">
+        <!-- KOLOM KIRI: RINGKASAN ANGGARAN + PERINGATAN PINTAR STOK -->
+        <aside class="col-left">
+          <!-- Ringkasan Anggaran Aktif -->
+          <div class="info-card budget-summary-card">
+            <div class="info-card-head">
+              <span class="section-kicker">Anggaran Aktif</span>
+              <span id="budgetStatusPill" class="status-pill status-pill-green">Sesuai Anggaran</span>
+            </div>
+
+            <div class="budget-target-row">
+              <p class="budget-daily-main" id="dailyTargetText">Target: Rp50.000/hari</p>
+              <p class="budget-sub-info" id="budgetSubText">
+                Total Rp150.000 • 3 Hari • 3x makan/hari
+              </p>
+            </div>
+
+            <div class="budget-progress-wrap">
+              <div class="budget-progress-labels">
+                <span>Terpakai: <strong id="budgetSpentText">Rp0</strong></span>
+                <span>Sisa: <strong id="budgetRemainText" class="text-green">Rp150.000</strong></span>
+              </div>
+              <div class="progress-track">
+                <div id="budgetProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="budget-stats-mini">
+              <div>
+                <span class="mini-stat-label">Rata-rata / Porsi</span>
+                <strong id="avgSlotCostText" class="mini-stat-val">Rp16.667</strong>
+              </div>
+              <div>
+                <span class="mini-stat-label">Hemat dari Stok</span>
+                <strong id="pantrySavedSlotsText" class="mini-stat-val text-green">0 porsi</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Peringatan Pintar Stok Kulkas/Dapur -->
+          <div id="smartPantryAlertCard" class="info-card smart-alert-card hidden">
+            <div class="smart-alert-head">
+              <span class="smart-alert-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="smart-alert-title">Peringatan Pintar Stok Rumah</h3>
+                <p id="smartAlertDesc" class="smart-alert-desc">
+                  Gunakan dulu 2 bahan di kulkas sebelum beli makan di luar.
+                </p>
+              </div>
+            </div>
+            <ul id="smartAlertList" class="smart-alert-list"></ul>
+            <button type="button" id="goToPantryFromAlertBtn" class="btn-outline-amber">
+              Kelola Stok &amp; Kedaluwarsa →
+            </button>
+          </div>
+
+          <!-- Filter Cepat Menu -->
+          <div class="info-card filter-card">
+            <h3 class="filter-card-title">Filter Cepat Menu</h3>
+            <div class="sidebar-filters">
+              <label class="check-row">
+                <input type="checkbox" id="filterWithinBudget" checked />
+                <span>Sesuai Anggaran (<span id="filterBudgetLimitLabel">≤ Rp16.667</span>)</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="filterOpenOnly" />
+                <span>Buka Sekarang</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="filterUnder20k" />
+                <span>Paket di Bawah Rp20rb</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="filterNear2km" />
+                <span>Jarak Terdekat (&lt; 2 km)</span>
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <!-- KOLOM TENGAH: TAB HARIAN & KARTU MENU HORISONTAL ALA AGODA -->
+        <section class="col-center" aria-label="Jadwal dan hasil menu">
+          <div class="center-header-bar">
+            <div id="dayTabsContainer" class="day-tabs" role="tablist" aria-label="Pilih hari rencana makan">
+              <!-- Diisi JS: Hari 1, Hari 2, Hari 3, ... + Semua Menu -->
+            </div>
+            <span id="centerResultCount" class="center-result-count">3 jadwal makan</span>
+          </div>
+
+          <div id="menuCardsList" class="agoda-cards-stack">
+            <!-- Kartu menu horisontal dirender lewat JS -->
+          </div>
+
+          <div id="modeAEmptyState" class="empty-card hidden">
+            <div class="empty-emoji" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                <path d="M7 2v20" />
+                <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+              </svg>
+            </div>
+            <h3>Tidak ada menu yang cocok dengan filter</h3>
+            <p>Longgarkan filter di sebelah kiri atau ubah kata kunci pencarian.</p>
+            <button type="button" id="resetModeAFiltersBtn" class="btn-primary-orange">
+              Reset Filter
+            </button>
+          </div>
+        </section>
+
+        <!-- KOLOM KANAN: PETA INTERAKTIF MINIMALIS BERLABEL HARGA -->
+        <aside class="col-right" aria-label="Peta lokasi restoran">
+          <div class="map-card">
+            <div class="map-card-top">
+              <div>
+                <h3 class="map-heading">Peta Resto Sekitar <span id="mapLocationName">Cilacap</span></h3>
+                <p class="map-sub">Pin berlabel harga langsung • klik pin untuk detail</p>
+              </div>
+              <button type="button" id="recenterMapBtn" class="btn-mini-outline">Pusatkan</button>
+            </div>
+
+            <div id="mapCanvas" class="map-canvas"></div>
+
+            <div class="map-footer-legend">
+              <span><i class="dot-blue"></i> Lokasi Anda</span>
+              <span><i class="dot-orange"></i> Pin Harga Resto</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- MODE B: MANAJEMEN STOK & KEDALUWARSA -->
+      <section id="modeBContainer" class="mode-b-wrap hidden" aria-label="Manajemen stok dan kedaluwarsa">
+        <!-- Bar Ringkasan Status 3 Kartu Horisontal -->
+        <div class="pantry-summary-grid">
+          <div class="summary-stat-card summary-green">
+            <div class="summary-stat-top">
+              <span class="summary-dot bg-green"></span>
+              <span class="summary-label">Aman (&gt; 7 hari)</span>
+            </div>
+            <p id="countSafe" class="summary-number text-green">0</p>
+            <p class="summary-note">Stok masih tahan lama</p>
+          </div>
+
+          <div class="summary-stat-card summary-amber">
+            <div class="summary-stat-top">
+              <span class="summary-dot bg-amber"></span>
+              <span class="summary-label">Segera Konsumsi (3–7 hari)</span>
+            </div>
+            <p id="countWarning" class="summary-number text-amber">0</p>
+            <p class="summary-note">Prioritaskan minggu ini</p>
+          </div>
+
+          <div class="summary-stat-card summary-red">
+            <div class="summary-stat-top">
+              <span class="summary-dot bg-red"></span>
+              <span class="summary-label">Kritis (&lt; 3 hari / Hari Ini)</span>
+            </div>
+            <p id="countDanger" class="summary-number text-red">0</p>
+            <p class="summary-note">Segera olah atau makan hari ini</p>
+          </div>
+        </div>
+
+        <!-- Header Daftar Stok -->
+        <div class="pantry-list-header">
+          <div>
+            <h2>Daftar Stok Makanan Kost &amp; Rumah</h2>
+            <p>Otomatis diurutkan dari yang paling cepat kedaluwarsa di bagian paling atas.</p>
+          </div>
+          <div class="pantry-filter-pills">
+            <button type="button" class="mini-chip active" data-pantry-filter="active">Stok Aktif</button>
+            <button type="button" class="mini-chip" data-pantry-filter="consumed">Sudah Habis</button>
+          </div>
+        </div>
+
+        <!-- Daftar Kartu Stok Horisontal -->
+        <div id="pantryCardsList" class="pantry-cards-stack">
+          <!-- Dirender via JS -->
+        </div>
+
+        <div id="pantryEmptyState" class="empty-card hidden">
+          <div class="empty-emoji" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+          </div>
+          <h3>Belum ada stok makanan tercatat</h3>
+          <p>Gunakan form di atas untuk mencatat Susu UHT, Roti Tawar, Telur, atau bahan lainnya.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Floating Toggle Peta di Mobile (Mode A) -->
+  <div id="mobileMapToggleWrap" class="mobile-map-toggle-wrap">
+    <button type="button" id="mobileMapToggleBtn" class="btn-mobile-map">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+        <line x1="9" y1="3" x2="9" y2="18" />
+        <line x1="15" y1="6" x2="15" y2="21" />
+      </svg>
+      <span id="mobileMapToggleText">Lihat Peta</span>
+    </button>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Modal Ubah Lokasi -->
+  <div id="locationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3 id="locationModalTitle">Ubah Lokasi Pencarian</h3>
+          <p>Jarak warung dan rute akan dihitung dari titik ini</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="locationModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="presetLocationsList" class="preset-loc-list"></div>
+        <form id="customLocForm" class="custom-loc-form">
+          <label for="customLocInput">Atau tulis area sekitar Anda:</label>
+          <div class="custom-loc-row">
+            <input type="text" id="customLocInput" placeholder="Contoh: Jl. S. Parman, Cilacap" required />
+            <button type="submit" class="btn-primary-orange">Terapkan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Menu & Restoran -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-box modal-box-lg">
+      <button type="button" class="modal-close modal-close-float" data-close-modal="detailModal" aria-label="Tutup">&times;</button>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
